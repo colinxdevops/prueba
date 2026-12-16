@@ -1,11 +1,17 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { configSupabase } from "./config";
 
 // Un cliente nuevo por petición (lo exige @supabase/ssr para los encabezados de caché).
 export async function crearClienteServidor() {
   const cookieStore = await cookies();
+  // Con Partial Prefetching, cookies() puede resolverse durante el prerender, y
+  // auth-js llama a Date.now() al cargar la sesión (error "blocking route").
+  // io() marca que lo que sigue es de cada petición; en una petición normal
+  // o en una Server Action se resuelve de inmediato.
+  await io();
   const { url, key } = configSupabase();
 
   return createServerClient(url, key, {

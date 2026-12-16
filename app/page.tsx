@@ -4,7 +4,6 @@ import { crearEquipo } from "./acciones";
 import { Avisos } from "./avisos";
 import { CamposEquipo } from "./campos-equipo";
 import { listarEquipos, listarUbicaciones, POR_PAGINA } from "@/lib/datos";
-import { obtenerUsuario } from "@/lib/supabase/server";
 
 type Busqueda = Promise<Record<string, string | string[] | undefined>>;
 
@@ -40,10 +39,9 @@ async function ListaEquipos({ searchParams }: { searchParams: Busqueda }) {
   const ubicacionId = Number(uno(sp.ubicacion)) || undefined;
   const pagina = Math.max(1, Number(uno(sp.pagina)) || 1);
 
-  const [{ equipos, total }, ubicaciones, usuario] = await Promise.all([
+  const [{ equipos, total }, ubicaciones] = await Promise.all([
     listarEquipos({ pagina, buscar, ubicacionId }),
     listarUbicaciones(),
-    obtenerUsuario(),
   ]);
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
@@ -100,9 +98,6 @@ async function ListaEquipos({ searchParams }: { searchParams: Busqueda }) {
                 </td>
                 <td className="px-3 py-1.5">
                   <Link href={`/equipos/${e.id}`} className="font-medium hover:underline">{e.nombre}</Link>
-                  {e.creado_por === usuario?.id && (
-                    <span className="ml-2 rounded bg-zinc-100 px-1.5 text-xs text-zinc-500 dark:bg-zinc-800">tuyo</span>
-                  )}
                 </td>
                 <td className="px-3 py-1.5 font-mono text-xs">{e.ip ?? "—"}</td>
                 <td className="px-3 py-1.5">{e.ubicaciones?.nombre ?? "—"}</td>
