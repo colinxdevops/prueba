@@ -416,73 +416,83 @@ pg_dump --version
 
 ### Inventario: lo que quedó instalado en la VM 150 (2026-12-16)
 
-Para sacar el inventario real (sin secretos): `bash ~/sitio-lab/deploy/vm150/inventario.sh`.
+Sacado en la VM con `bash ~/sitio-lab/deploy/vm150/inventario.sh` (no imprime secretos). Volver a correrlo después de cualquier cambio.
 
 **Sistema**
 
 | Qué | Valor |
 |---|---|
-| SO | Debian 13 (trixie), netinst 13.8.0, sin escritorio |
-| Hostname / IP | `lab` · `192.168.150.50/24`, gw `192.168.150.1`, DNS `45.174.108.252` |
-| Usuario | `eduxdev`, con `sudo` y en el grupo `docker`. Root sin contraseña |
-| Recursos | 4 cores (`host`), 6 GB de RAM, disco VirtIO de 60 GB |
+| SO | Debian GNU/Linux 13 (trixie), kernel `6.12.122+deb13-amd64`, sin escritorio |
+| Hostname / IP | `lab` · `ens18` `192.168.150.50/24`, gw `192.168.150.1`, DNS `45.174.108.252` |
+| Usuario | `eduxdev` (grupos: `sudo`, `docker`, más los de defecto). Root sin contraseña |
+| Recursos | 4 cores (`host`), RAM 5.8 GiB útiles, disco 56 GB (**15 GB usados**) |
+| Redes de Docker | `docker0` 172.17.0.0/16 y dos bridges del compose: 172.18.0.0/16 y 172.19.0.0/16 (solo internas de la VM) |
 
-**Paquetes y repositorios**
+**Paquetes agregados a la instalación base**
 
-| Paquete | De dónde | Para qué |
-|---|---|---|
-| `sudo`, `curl`, `git`, `ca-certificates` | Debian | Base |
-| `qemu-guest-agent` (servicio activo) | Debian | Que Proxmox vea la IP y apague la VM limpio |
-| `postgresql-client` 17 (`psql`, `pg_dump`) | Debian | Scripts de migración contra la nube |
-| Docker Engine + plugin `docker compose` | `download.docker.com` (script `get.docker.com`) | Supabase y el sitio |
-| `cloudflared` 2026.12.1 | `pkg.cloudflare.com` (llave en `/usr/share/keyrings/cloudflare-main.gpg`) | Túnel |
+| Paquete | Versión | De dónde | Para qué |
+|---|---|---|---|
+| `sudo`, `curl` 8.14.1, `git` 2.47.3, `ca-certificates`, `wget` | — | Debian | Base |
+| `qemu-guest-agent` | — | Debian | Que Proxmox vea la IP y apague la VM limpio |
+| `postgresql-client` (`psql`, `pg_dump`) | 17.12 | Debian | Scripts de migración contra la nube |
+| `kitty-terminfo` | — | Debian | Que nano funcione desde la terminal kitty |
+| `docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`, `docker-compose-plugin` | Docker 29.10.2 · Compose v5.8.1 | `download.docker.com` (`docker.list`, script `get.docker.com`) | Supabase y el sitio |
+| `cloudflared` | 2026.12.1 | `pkg.cloudflare.com` (`cloudflared.list`, llave en `/usr/share/keyrings/cloudflare-main.gpg`) | Túnel |
 
-Repos extra en `/etc/apt/sources.list.d/`: el de Docker y `cloudflared.list`.
+Repos extra en `/etc/apt/sources.list.d/`: `docker.list` y `cloudflared.list`.
 
 **Servicios (systemd)**
 
-| Servicio | Estado |
-|---|---|
-| `ssh` | activo |
-| `docker` / `containerd` | activos; los contenedores tienen `restart: unless-stopped` y vuelven solos al reiniciar |
-| `cloudflared` | activo, creado con `cloudflared service install <token>` (túnel `lab-vm150`) |
-| `qemu-guest-agent` | activo |
+| Servicio | Arranque / estado | Nota |
+|---|---|---|
+| `ssh` | enabled / active | |
+| `docker`, `containerd` | enabled / active | Los contenedores vuelven solos al reiniciar |
+| `cloudflared` | enabled / active | Túnel `lab-vm150`, creado con `cloudflared service install <token>` |
+| `qemu-guest-agent` | static / active | Lo arranca Proxmox por el dispositivo virtio |
 
 **Carpetas en `/home/eduxdev`**
 
 | Carpeta | Qué es |
 |---|---|
-| `~/supabase` | Clon del repo oficial de Supabase (solo se usa para copiar `docker/`) |
+| `~/supabase` | Clon del repo oficial de Supabase (solo se usó para copiar `docker/`; se puede borrar) |
 | `~/supabase-lab` | Supabase self-hosted: `docker-compose.yml`, `.env` con los secretos (y `.env.original`), `volumes/` (datos de Postgres y archivos de Storage) |
 | `~/sitio-lab` | Este repo, rama `laboratorio-parte-a`: el sitio (`.env`) y `migracion/` (`.env.migracion`, y `salida/` hasta borrarla) |
-| `~/generar-secretos.sh` | Copia del script de secretos (ya está en el repo: `deploy/supabase/generar-secretos.sh`) |
+| `~/generar-secretos.sh` | Copia del script de secretos (en el repo: `deploy/supabase/generar-secretos.sh`). **No volver a correrlo** |
 
-**Contenedores**
+**Contenedores (todos *healthy*)**
 
-| Contenedor | Imagen | Puerto |
+| Contenedor | Imagen | Tamaño imagen |
 |---|---|---|
-| `supabase-db` | Postgres 17.6.1.136 de Supabase | interno |
-| `supabase-pooler` | Supavisor | 5432 / 6543 |
-| `supabase-envoy` | Envoy (puerta de entrada; reemplaza a Kong) | **8000** (Studio + API) |
-| `supabase-auth` | GoTrue v2.199.0 | interno |
-| `supabase-rest` | PostgREST v14.18 | interno |
-| `realtime` | Realtime v2.177.1 | interno |
-| `supabase-storage` | Storage API v1.98.7 | interno |
-| `supabase-studio`, `supabase-meta` y el resto del compose oficial | — | interno |
-| `lab-equipos` | `lab-equipos:latest` (compilada en la VM con el `Dockerfile` del repo) | **3000** |
+| `supabase-db` | `supabase/postgres:17.6.1.136` | 1.69 GB |
+| `supabase-pooler` | `supabase/supavisor:2.10.2` | 1.76 GB |
+| `supabase-envoy` | `envoyproxy/envoy:v1.39.6` (puerta de entrada; reemplaza a Kong) | 283 MB |
+| `supabase-auth` | `supabase/gotrue:v2.199.0` | 97 MB |
+| `supabase-rest` | `postgrest/postgrest:v14.18` | 28 MB |
+| `realtime-dev.supabase-realtime` | `supabase/realtime:v2.177.1` | 560 MB |
+| `supabase-storage` | `supabase/storage-api:v1.98.7` | 1.48 GB |
+| `supabase-imgproxy` | `ghcr.io/imgproxy/imgproxy:v4.0.25` | 371 MB |
+| `supabase-meta` | `supabase/postgres-meta:v0.100.1` | 569 MB |
+| `supabase-studio` | `supabase/studio:2026.11.30-sha-2135b29` | 1.43 GB |
+| `supabase-edge-functions` | `supabase/edge-runtime:v1.79.2` (no se usa) | 1.14 GB |
+| `lab-equipos` | `lab-equipos:latest` (compilada en la VM con el `Dockerfile` del repo) | 383 MB |
 
-`node:24-bookworm-slim` también quedó descargada: la usa `migracion/5-copiar-fotos.sh` en un contenedor temporal.
+- Este compose **no** levanta `analytics` (Logflare) ni `vector`: los logs de Supabase no se guardan en Studio.
+- Otras imágenes descargadas: `node:24-bookworm-slim` (333 MB, la usa `migracion/5-copiar-fotos.sh`) y `hello-world` (prueba de Docker; se puede borrar).
+- Volúmenes con nombre: `supabase_db-config` y `supabase_deno-cache`. Los datos de Postgres y de Storage están en `~/supabase-lab/volumes/`.
+- En total, unos 10 GB de imágenes: la mayor parte de los 15 GB usados del disco.
 
-**Qué escucha y quién lo ve**
+**Puertos que escuchan**
 
-| Puerto | Servicio | LAN | Internet |
+| Puerto | Escucha en | Servicio | Desde internet |
 |---|---|---|---|
-| 22 | SSH | sí | no |
-| 3000 | Sitio | sí | sí, por el túnel: `lab.moonsystem.site` |
-| 8000 | Supabase (Envoy) | sí, incluido Studio | solo `/rest`, `/auth`, `/storage`, `/realtime` por `api-lab.moonsystem.site` |
-| 5432 / 6543 | Pooler de Postgres | sí | no |
+| 22 | todas (IPv4 e IPv6) | SSH | no |
+| 8000 | todas | Supabase (Envoy): Studio + API | solo `/rest`, `/auth`, `/storage`, `/realtime` por `api-lab.moonsystem.site` |
+| 5432 / 6543 | todas | Pooler de Postgres (Supavisor) | no |
+| 3000 | `127.0.0.1` y `192.168.150.50` | Sitio | sí, por el túnel: `lab.moonsystem.site` |
+| 20241 | `127.0.0.1` | Métricas de `cloudflared` | no |
 
-No se abrió ningún puerto en el router: todo lo público sale por el túnel.
+- No se abrió ningún puerto en el router: todo lo público sale por el túnel.
+- 8000, 5432 y 6543 quedan abiertos a **toda la LAN**. Si alguien conoce la contraseña de Postgres, puede conectarse a la base desde la LAN. Para el laboratorio está bien; en producción, limitar esos puertos.
 
 **Secretos en la VM (no se escriben aquí):** `~/supabase-lab/.env`, `~/sitio-lab/.env`, `~/sitio-lab/migracion/.env.migracion` y el token del túnel (lo guarda el servicio `cloudflared`).
 
