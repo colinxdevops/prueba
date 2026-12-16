@@ -1,69 +1,140 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { crearEquipo } from "./acciones";
+import { Avisos } from "./avisos";
+import { CamposEquipo } from "./campos-equipo";
+import { listarEquipos, listarUbicaciones, POR_PAGINA } from "@/lib/datos";
+import { obtenerUsuario } from "@/lib/supabase/server";
 
-export default function Home() {
+type Busqueda = Promise<Record<string, string | string[] | undefined>>;
+
+export default function Inicio({ searchParams }: PageProps<"/">) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <Suspense fallback={null}>
+        <Avisos searchParams={searchParams} />
+      </Suspense>
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <section>
+          <Suspense fallback={<p className="text-sm text-zinc-500">Cargando equipos…</p>}>
+            <ListaEquipos searchParams={searchParams} />
+          </Suspense>
+        </section>
+        <aside>
+          <Suspense fallback={null}>
+            <FormularioNuevo />
+          </Suspense>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function uno(v: string | string[] | undefined) {
+  return typeof v === "string" ? v : undefined;
+}
+
+async function ListaEquipos({ searchParams }: { searchParams: Busqueda }) {
+  const sp = await searchParams;
+  const buscar = uno(sp.q)?.trim() || undefined;
+  const ubicacionId = Number(uno(sp.ubicacion)) || undefined;
+  const pagina = Math.max(1, Number(uno(sp.pagina)) || 1);
+
+  const [{ equipos, total }, ubicaciones, usuario] = await Promise.all([
+    listarEquipos({ pagina, buscar, ubicacionId }),
+    listarUbicaciones(),
+    obtenerUsuario(),
+  ]);
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+
+  const enlace = (p: number) => {
+    const params = new URLSearchParams();
+    if (buscar) params.set("q", buscar);
+    if (ubicacionId) params.set("ubicacion", String(ubicacionId));
+    if (p > 1) params.set("pagina", String(p));
+    const s = params.toString();
+    return s ? `/?${s}` : "/";
+  };
+
+  return (
+    <>
+      <form className="mb-4 flex flex-wrap gap-2">
+        <input name="q" defaultValue={buscar} placeholder="Buscar por nombre o notas…" className="campo max-w-xs" />
+        <select name="ubicacion" defaultValue={ubicacionId ?? ""} className="campo max-w-[12rem]">
+          <option value="">Todas las ubicaciones</option>
+          {ubicaciones.map((u) => (
+            <option key={u.id} value={u.id}>{u.nombre}</option>
+          ))}
+        </select>
+        <button className="boton">Filtrar</button>
+        {(buscar || ubicacionId) && (
+          <Link href="/" className="self-center text-sm text-zinc-500 hover:underline">Limpiar</Link>
+        )}
+      </form>
+
+      <p className="mb-2 text-sm text-zinc-500">
+        {total} {total === 1 ? "equipo" : "equipos"} · página {pagina} de {paginas}
+      </p>
+
+      <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-zinc-200 text-xs uppercase text-zinc-500 dark:border-zinc-800">
+            <tr>
+              <th className="w-14 px-3 py-2">Foto</th>
+              <th className="px-3 py-2">Nombre</th>
+              <th className="px-3 py-2">IP</th>
+              <th className="px-3 py-2">Ubicación</th>
+              <th className="px-3 py-2">Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {equipos.map((e) => (
+              <tr key={e.id} className="border-b border-zinc-100 last:border-0 dark:border-zinc-800">
+                <td className="px-3 py-1.5">
+                  {e.foto_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- URL firmada que caduca; no pasa por el optimizador
+                    <img src={e.foto_url} alt="" className="h-10 w-10 rounded object-cover" />
+                  ) : (
+                    <div className="h-10 w-10 rounded bg-zinc-100 dark:bg-zinc-800" />
+                  )}
+                </td>
+                <td className="px-3 py-1.5">
+                  <Link href={`/equipos/${e.id}`} className="font-medium hover:underline">{e.nombre}</Link>
+                  {e.creado_por === usuario?.id && (
+                    <span className="ml-2 rounded bg-zinc-100 px-1.5 text-xs text-zinc-500 dark:bg-zinc-800">tuyo</span>
+                  )}
+                </td>
+                <td className="px-3 py-1.5 font-mono text-xs">{e.ip ?? "—"}</td>
+                <td className="px-3 py-1.5">{e.ubicaciones?.nombre ?? "—"}</td>
+                <td className="max-w-xs truncate px-3 py-1.5 text-zinc-500">{e.notas ?? ""}</td>
+              </tr>
+            ))}
+            {equipos.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-3 py-8 text-center text-zinc-500">No hay equipos.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {paginas > 1 && (
+        <nav className="mt-4 flex items-center gap-3 text-sm">
+          {pagina > 1 && <Link href={enlace(pagina - 1)} className="hover:underline">← Anterior</Link>}
+          {pagina < paginas && <Link href={enlace(pagina + 1)} className="hover:underline">Siguiente →</Link>}
+        </nav>
+      )}
+    </>
+  );
+}
+
+async function FormularioNuevo() {
+  const ubicaciones = await listarUbicaciones();
+  return (
+    <form action={crearEquipo} className="tarjeta space-y-3">
+      <h2 className="font-semibold">Nuevo equipo</h2>
+      <CamposEquipo ubicaciones={ubicaciones} />
+      <button className="boton w-full">Crear</button>
+    </form>
   );
 }
