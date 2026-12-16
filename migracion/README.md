@@ -130,8 +130,8 @@ docker compose up -d
 | 5 Fotos (1er intento) | 3.2 s, 0/2 | `400 Invalid Compact JWS`: `LOCAL_SECRET_KEY` mal copiada |
 | 5 Fotos (2º intento) | 2/2 | Tras poner la `SERVICE_ROLE_KEY` correcta |
 | 6 Verificar | todo coincide | |
-| 7 Cambiar sitio | _anotar_ | |
-| **Ventana total** | _anotar_ | Sin el error de la llave habría sido de menos de 1 minuto |
+| 7 Cambiar sitio | 17:33:14 | **Fin de la ventana**: `docker compose up -d` con el `.env` local |
+| **Ventana total** | **14 min 6 s** (17:19:08 → 17:33:14) | Casi todo fue corregir `LOCAL_SECRET_KEY` y editar `.env` a mano. Los scripts solos tardaron segundos |
 
 Datos del ensayo: 3 usuarios, 8 ubicaciones, 16 equipos, 2 fotos (0.4 MB).
 Para Moonsystem (2.8 GB, 1136 archivos) el paso 5 será el más largo: medirlo aparte

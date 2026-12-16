@@ -133,7 +133,7 @@ La idea es practicar, con un sitio de prueba, **exactamente lo que después hare
 | Fase 2 (mover reglas de 192.168.115.5 a la red nueva) | **Pendiente**: solo cuando se migre de verdad |
 | Cambio de discos (M.2 + SSD de 1 TB) | **Planeado**: obliga a reinstalar Proxmox |
 | VM 150 `lab` (laboratorio) | **Funcionando**: Supabase self-hosted + sitio + túnel `lab` / `api-lab.moonsystem.site` |
-| Ensayo de migración nube → self-hosted | **Hecho** (2026-12-16); falta anotar el cierre de la ventana y las pruebas finales |
+| Ensayo de migración nube → self-hosted | **Hecho** (2026-12-16): ventana de 14 min 6 s; falta anotar las pruebas finales |
 
 **Decisión (2026-12-15):** mientras no lleguen los discos nuevos, el servidor solo se usa para **laboratorios**. Todo lo que se instale ahora se pierde al cambiar los discos, así que no se mete nada de producción. El Debian viejo (`192.168.115.5`) sigue haciendo todo: proxy MikroTik, cloudflared, crons, worker de la OLT y respaldos.
 
@@ -324,7 +324,7 @@ Proxmox se reinstala en el disco nuevo. Para que todo lo demás siga igual:
 
 - [ ] Cambio de discos y reinstalación de Proxmox.
 - [x] Laboratorio: sitio con base en Supabase en la nube → ensayo de migración a Supabase self-hosted (VM 150, `192.168.150.50`). Hecho el 2026-12-16 (sección 9).
-- [ ] Laboratorio: anotar la hora de fin de la ventana y el resultado de las pruebas finales (sección 9).
+- [ ] Laboratorio: anotar el resultado de las pruebas finales (sección 9).
 - [ ] Antes de Moonsystem: medir aparte la copia de 2.8 GB de Storage (en el ensayo solo hubo 0.4 MB).
 - [ ] Subir a 32 GB de RAM antes de producción.
 - [ ] UPS para el servidor y el switch.
@@ -352,7 +352,7 @@ Proxmox se reinstala en el disco nuevo. Para que todo lo demás siga igual:
 | 9 | Usuario y acceso SSH para el compañero (falta saber si trabaja desde la oficina o desde fuera) | ⬜ |
 | 10 | Clonar el repo del sitio en `~/sitio-lab` (rama `laboratorio-parte-a`), `cp .env.ejemplo .env` (valores de la **nube**) y `docker compose up -d --build` | ✅ |
 | 11 | Probar `https://lab.moonsystem.site` desde datos del celular, y `/diagnostico` | ✅ |
-| 12 | Migración: seguir `migracion/README.md` del repo | ✅ (falta anotar el cierre) |
+| 12 | Migración: seguir `migracion/README.md` del repo | ✅ (ventana de 14 min 6 s) |
 
 ### ISO de Debian
 
@@ -549,10 +549,11 @@ Receta completa, explicación de cada script y huellas en `migracion/README.md` 
 
 **Resultado:**
 
-- Ventana abierta a las **17:19:08**. Exportar: 6 s. Importar: 0 s. Fotos: 2/2 al segundo intento.
+- Ventana: **17:19:08 → 17:33:14 = 14 min 6 s**. Exportar: 6 s. Importar: 0 s. Fotos: 2/2 al segundo intento. Casi todo el tiempo se fue en corregir la llave local y editar el `.env` del sitio; los scripts solos tardan segundos.
 - Huellas **idénticas** nube ↔ local: 3 usuarios, 3 identities, 8 ubicaciones, 16 equipos, 2 fotos, 6 políticas RLS, Realtime en `equipos` y `ubicaciones`.
 - Los usuarios conservan su contraseña: se copió `auth.users` con los hashes.
-- **Pendiente de anotar:** hora de fin de la ventana y el resultado de las pruebas del paso 8 de `migracion/README.md` (contraseñas, RLS, fotos, Realtime, `/diagnostico`, Studio no expuesto).
+- El sitio ya apunta a la base local (contenedor `lab-equipos` recreado a las 17:33:14).
+- **Pendiente de anotar:** el resultado de las pruebas del paso 8 de `migracion/README.md` (contraseñas, RLS, fotos, Realtime, `/diagnostico`, Studio no expuesto).
 - **Pendiente:** borrar `~/sitio-lab/migracion/salida/` (trae los hashes de contraseñas) cuando todo esté probado.
 
 **Problemas del ensayo (todos resueltos):**
