@@ -66,8 +66,9 @@ Van a cambiar los discos por un **M.2 y un SSD de 1 TB**, y eso obliga a reinsta
 
 - **Eduardo** prepara el servidor: VM 150, Debian, Docker, Supabase self-hosted, cloudflared y acceso para su compañero.
 - **El compañero** hace la página y el proyecto de Supabase en la nube (Parte A).
-- **Avance (2026-12-16):** la VM 150 se está creando desde cero y el ISO de Debian 13.8.0 se está bajando a Proxmox. Falta todo lo demás (ver la sección 8).
-- **Parte A: hecha (2026-12-16).** El sitio y la base en la nube funcionan; la Parte B ya tiene scripts listos y espera a la VM 150. Detalle en la sección 9.
+- **Parte A: hecha (2026-12-16).** El sitio y la base en la nube funcionan. Detalle en la sección 9.
+- **VM 150: lista (2026-12-16).** Debian 13, Docker, Supabase self-hosted con secretos propios y túnel de Cloudflare (`lab` y `api-lab`). Ver la sección 8.
+- **Parte B: ensayo de migración hecho (2026-12-16).** Datos, usuarios (con su contraseña) y fotos pasaron de la nube al self-hosted con huellas idénticas. Tiempos, problemas y lecciones en la sección 9.
 
 La idea es practicar, con un sitio de prueba, **exactamente lo que después haremos con Moonsystem y SaaSventa**: pasar una base que vive en **Supabase en la nube** a **Supabase self-hosted** en el Proxmox, sin perder datos, usuarios ni archivos.
 
@@ -131,10 +132,12 @@ La idea es practicar, con un sitio de prueba, **exactamente lo que después hare
 | VM `infra` (105) | **En pausa**; no se migra nada del Debian viejo por ahora |
 | Fase 2 (mover reglas de 192.168.115.5 a la red nueva) | **Pendiente**: solo cuando se migre de verdad |
 | Cambio de discos (M.2 + SSD de 1 TB) | **Planeado**: obliga a reinstalar Proxmox |
+| VM 150 `lab` (laboratorio) | **Funcionando**: Supabase self-hosted + sitio + túnel `lab` / `api-lab.moonsystem.site` |
+| Ensayo de migración nube → self-hosted | **Hecho** (2026-12-16); falta anotar el cierre de la ventana y las pruebas finales |
 
 **Decisión (2026-12-15):** mientras no lleguen los discos nuevos, el servidor solo se usa para **laboratorios**. Todo lo que se instale ahora se pierde al cambiar los discos, así que no se mete nada de producción. El Debian viejo (`192.168.115.5`) sigue haciendo todo: proxy MikroTik, cloudflared, crons, worker de la OLT y respaldos.
 
-**Próximo laboratorio:** una página full stack con un CRUD completo sobre **Supabase self-hosted**, publicada en un **subdominio de Cloudflare** (túnel), para probar la salida a internet del segmento nuevo.
+**Laboratorio en curso:** una página full stack con un CRUD completo, migrada de Supabase en la nube a **Supabase self-hosted** y publicada en un **subdominio de Cloudflare** (túnel). Ver la sección 9.
 
 ---
 
@@ -320,7 +323,9 @@ Proxmox se reinstala en el disco nuevo. Para que todo lo demás siga igual:
 ## 7. Pendientes y riesgos
 
 - [ ] Cambio de discos y reinstalación de Proxmox.
-- [ ] Laboratorio: sitio con base en Supabase en la nube → ensayo de migración a Supabase self-hosted (VM 150, `192.168.150.50`). Ver sección 0.5.
+- [x] Laboratorio: sitio con base en Supabase en la nube → ensayo de migración a Supabase self-hosted (VM 150, `192.168.150.50`). Hecho el 2026-12-16 (sección 9).
+- [ ] Laboratorio: anotar la hora de fin de la ventana y el resultado de las pruebas finales (sección 9).
+- [ ] Antes de Moonsystem: medir aparte la copia de 2.8 GB de Storage (en el ensayo solo hubo 0.4 MB).
 - [ ] Subir a 32 GB de RAM antes de producción.
 - [ ] UPS para el servidor y el switch.
 - [ ] Revisar el reloj/NTP de la OLT.
@@ -335,19 +340,19 @@ Proxmox se reinstala en el disco nuevo. Para que todo lo demás siga igual:
 
 | # | Paso | Estado |
 |---|---|---|
-| 0 | Bajar el ISO de Debian 13.8.0 netinst a `local (pve)` | 🔄 en curso |
-| 1 | Crear la VM 150 desde cero, con los datos de la tabla de abajo | 🔄 en curso |
-| 2 | Instalar Debian 13: IP `192.168.150.50/24`, gw `.1`, DNS `45.174.108.252`, hostname `lab`, solo SSH + utilidades | ⬜ |
-| 3 | Quitar el ISO de la unidad CD/DVD (Hardware → CD/DVD → *Do not use any media*) | ⬜ |
-| 4 | Paquetes base: `sudo`, `qemu-guest-agent`, `curl`, `git`, `ca-certificates`, `postgresql-client` | ⬜ |
-| 5 | Docker (script oficial `get.docker.com`) y el usuario en el grupo `docker` | ⬜ |
-| 6 | Supabase self-hosted (`docker compose` oficial), con secretos propios. En su `.env`: `SUPABASE_PUBLIC_URL` y `API_EXTERNAL_URL` = `https://api-lab.moonsystem.site`, `DISABLE_SIGNUP=true` (ver sección 9) | ⬜ |
-| 7 | Studio accesible solo desde la LAN, en `http://192.168.150.50:8000` | ⬜ |
-| 8 | Túnel de Cloudflare (cloudflared como servicio) con **dos** subdominios: `lab` → `:3000` y `api-lab` → `:8000` **solo** rutas de la API. Reglas en `deploy/cloudflared/README.md` del repo | ⬜ |
+| 0 | Bajar el ISO de Debian 13.8.0 netinst a `local (pve)` | ✅ |
+| 1 | Crear la VM 150 desde cero, con los datos de la tabla de abajo | ✅ |
+| 2 | Instalar Debian 13: IP `192.168.150.50/24`, gw `.1`, DNS `45.174.108.252`, hostname `lab`, solo SSH + utilidades | ✅ (usuario `eduxdev`) |
+| 3 | Quitar el ISO de la unidad CD/DVD (Hardware → CD/DVD → *Do not use any media*) | ✅ |
+| 4 | Paquetes base: `sudo`, `qemu-guest-agent`, `curl`, `git`, `ca-certificates`, `postgresql-client` | ✅ |
+| 5 | Docker (script oficial `get.docker.com`) y el usuario en el grupo `docker` | ✅ |
+| 6 | Supabase self-hosted (`docker compose` oficial) en `~/supabase-lab`, con secretos propios (`deploy/supabase/generar-secretos.sh` del repo). Receta y problemas en `deploy/supabase/README.md` | ✅ |
+| 7 | Studio accesible solo desde la LAN, en `http://192.168.150.50:8000` | ✅ |
+| 8 | Túnel de Cloudflare `lab-vm150` (cloudflared como servicio) con **dos** rutas: `lab` → `:3000` y `api-lab` → `:8000` **solo** rutas de la API. Ver `deploy/cloudflared/README.md` | ✅ |
 | 9 | Usuario y acceso SSH para el compañero (falta saber si trabaja desde la oficina o desde fuera) | ⬜ |
-| 10 | Clonar el repo del sitio, `cp .env.ejemplo .env` (valores de la **nube**) y `docker compose up -d --build` | ⬜ |
-| 11 | Probar `https://lab.moonsystem.site` desde datos del celular, y `/diagnostico` | ⬜ |
-| 12 | Migración: seguir `migracion/README.md` del repo | ⬜ |
+| 10 | Clonar el repo del sitio en `~/sitio-lab` (rama `laboratorio-parte-a`), `cp .env.ejemplo .env` (valores de la **nube**) y `docker compose up -d --build` | ✅ |
+| 11 | Probar `https://lab.moonsystem.site` desde datos del celular, y `/diagnostico` | ✅ |
+| 12 | Migración: seguir `migracion/README.md` del repo | ✅ (falta anotar el cierre) |
 
 ### ISO de Debian
 
@@ -390,7 +395,9 @@ Proxmox se reinstala en el disco nuevo. Para que todo lo demás siga igual:
 | Programas | Solo *SSH server* y *utilidades estándar* (sin escritorio) |
 | GRUB | `/dev/vda` |
 
-### Después de instalar (dentro de la VM, `ssh eduardo@192.168.150.50`)
+### Después de instalar (dentro de la VM, `ssh eduxdev@192.168.150.50`)
+
+En la instalación real el usuario quedó como **`eduxdev`** (no `eduardo`): donde abajo dice `eduardo`, usar `eduxdev`.
 
 ```
 sudo apt update && sudo apt full-upgrade -y
@@ -406,6 +413,78 @@ pg_dump --version
 `pg_dump` es para la práctica de la migración: con él se exporta la base de la nube.
 
 ⚠️ Estos comandos van **dentro de la VM** (el prompt dice `eduardo@lab`), no en el host de Proxmox (`root@pve`). En el host no existe `sudo`.
+
+### Inventario: lo que quedó instalado en la VM 150 (2026-12-16)
+
+Para sacar el inventario real (sin secretos): `bash ~/sitio-lab/deploy/vm150/inventario.sh`.
+
+**Sistema**
+
+| Qué | Valor |
+|---|---|
+| SO | Debian 13 (trixie), netinst 13.8.0, sin escritorio |
+| Hostname / IP | `lab` · `192.168.150.50/24`, gw `192.168.150.1`, DNS `45.174.108.252` |
+| Usuario | `eduxdev`, con `sudo` y en el grupo `docker`. Root sin contraseña |
+| Recursos | 4 cores (`host`), 6 GB de RAM, disco VirtIO de 60 GB |
+
+**Paquetes y repositorios**
+
+| Paquete | De dónde | Para qué |
+|---|---|---|
+| `sudo`, `curl`, `git`, `ca-certificates` | Debian | Base |
+| `qemu-guest-agent` (servicio activo) | Debian | Que Proxmox vea la IP y apague la VM limpio |
+| `postgresql-client` 17 (`psql`, `pg_dump`) | Debian | Scripts de migración contra la nube |
+| Docker Engine + plugin `docker compose` | `download.docker.com` (script `get.docker.com`) | Supabase y el sitio |
+| `cloudflared` 2026.12.1 | `pkg.cloudflare.com` (llave en `/usr/share/keyrings/cloudflare-main.gpg`) | Túnel |
+
+Repos extra en `/etc/apt/sources.list.d/`: el de Docker y `cloudflared.list`.
+
+**Servicios (systemd)**
+
+| Servicio | Estado |
+|---|---|
+| `ssh` | activo |
+| `docker` / `containerd` | activos; los contenedores tienen `restart: unless-stopped` y vuelven solos al reiniciar |
+| `cloudflared` | activo, creado con `cloudflared service install <token>` (túnel `lab-vm150`) |
+| `qemu-guest-agent` | activo |
+
+**Carpetas en `/home/eduxdev`**
+
+| Carpeta | Qué es |
+|---|---|
+| `~/supabase` | Clon del repo oficial de Supabase (solo se usa para copiar `docker/`) |
+| `~/supabase-lab` | Supabase self-hosted: `docker-compose.yml`, `.env` con los secretos (y `.env.original`), `volumes/` (datos de Postgres y archivos de Storage) |
+| `~/sitio-lab` | Este repo, rama `laboratorio-parte-a`: el sitio (`.env`) y `migracion/` (`.env.migracion`, y `salida/` hasta borrarla) |
+| `~/generar-secretos.sh` | Copia del script de secretos (ya está en el repo: `deploy/supabase/generar-secretos.sh`) |
+
+**Contenedores**
+
+| Contenedor | Imagen | Puerto |
+|---|---|---|
+| `supabase-db` | Postgres 17.6.1.136 de Supabase | interno |
+| `supabase-pooler` | Supavisor | 5432 / 6543 |
+| `supabase-envoy` | Envoy (puerta de entrada; reemplaza a Kong) | **8000** (Studio + API) |
+| `supabase-auth` | GoTrue v2.199.0 | interno |
+| `supabase-rest` | PostgREST v14.18 | interno |
+| `realtime` | Realtime v2.177.1 | interno |
+| `supabase-storage` | Storage API v1.98.7 | interno |
+| `supabase-studio`, `supabase-meta` y el resto del compose oficial | — | interno |
+| `lab-equipos` | `lab-equipos:latest` (compilada en la VM con el `Dockerfile` del repo) | **3000** |
+
+`node:24-bookworm-slim` también quedó descargada: la usa `migracion/5-copiar-fotos.sh` en un contenedor temporal.
+
+**Qué escucha y quién lo ve**
+
+| Puerto | Servicio | LAN | Internet |
+|---|---|---|---|
+| 22 | SSH | sí | no |
+| 3000 | Sitio | sí | sí, por el túnel: `lab.moonsystem.site` |
+| 8000 | Supabase (Envoy) | sí, incluido Studio | solo `/rest`, `/auth`, `/storage`, `/realtime` por `api-lab.moonsystem.site` |
+| 5432 / 6543 | Pooler de Postgres | sí | no |
+
+No se abrió ningún puerto en el router: todo lo público sale por el túnel.
+
+**Secretos en la VM (no se escriben aquí):** `~/supabase-lab/.env`, `~/sitio-lab/.env`, `~/sitio-lab/migracion/.env.migracion` y el token del túnel (lo guarda el servicio `cloudflared`).
 
 ---
 
@@ -431,9 +510,56 @@ Repositorio del sitio: el proyecto `prueba` (Next.js 16). Las contraseñas y lla
   - el sitio usa `SUPABASE_URL` (LAN) en el servidor y `SUPABASE_PUBLIC_URL` en el navegador;
   - el túnel publica `api-lab.moonsystem.site` **solo** con `/rest/v1`, `/auth/v1`, `/storage/v1` y `/realtime/v1`. Studio (`/`) da 404 desde fuera.
 
-### Parte B (lista para correr; espera a la VM 150)
+### Parte B: ensayo de migración (hecho, 2026-12-16)
 
-- Receta y scripts en `migracion/` del repo. Pasos: preparar la estructura local con las mismas migraciones → congelar las escrituras en la nube → exportar los datos (`pg_dump --data-only`, incluye `auth.users` con los hashes de contraseñas) → importar → copiar las fotos por la API de Storage → comparar las huellas (conteos + md5) → cambiar el `.env` del sitio.
-- **Plan de regreso:** volver el `.env` a la nube y `./migracion/2-congelar-nube.sh --deshacer`.
-- **Huella de la nube (2026-12-16):** 3 usuarios, 3 identities, 8 ubicaciones, 15 equipos, 6 políticas RLS, Realtime en `equipos` y `ubicaciones`.
-- **Sin probar todavía:** la imagen Docker y los scripts no se han corrido (no hay VM ni Docker activo). Lo que falle se anota aquí.
+Receta completa, explicación de cada script y huellas en `migracion/README.md` del repo.
+
+**Cómo quedó la VM 150:**
+
+| Qué | Dónde |
+|---|---|
+| Supabase self-hosted | `~/supabase-lab` (compose oficial, ahora con **Envoy** en el puerto 8000 en vez de Kong) |
+| Sitio | `~/sitio-lab`, contenedor `lab-equipos` en el puerto 3000 |
+| Túnel | `lab-vm150`, servicio `cloudflared`: `lab.moonsystem.site` → `:3000`, `api-lab.moonsystem.site` → `:8000` solo las rutas `/rest`, `/auth`, `/storage` y `/realtime` (`/v1/`) |
+| Credenciales de la migración | `~/sitio-lab/migracion/.env.migracion` (fuera del repo) |
+
+**Scripts usados, en orden** (todos en el repo):
+
+| # | Script | Para qué |
+|---|---|---|
+| — | `deploy/supabase/generar-secretos.sh` | Secretos propios del self-hosted (una sola vez, antes del primer `up`) |
+| 0 | `migracion/0-comprobar.sh` | Prueba las credenciales antes de la ventana (agregado **después** del ensayo, por los dos fallos de abajo) |
+| 1 | `migracion/1-preparar-local.sh` | Estructura en local con las mismas migraciones del repo |
+| 2 | `migracion/2-congelar-nube.sh` | Inicio de la ventana: quita los permisos de escritura en la nube |
+| 3 | `migracion/3-exportar-nube.sh` | Huella + `pg_dump --data-only` (usuarios, identities, ubicaciones, equipos) |
+| 4 | `migracion/4-importar-local.sh` | Importa en una sola transacción |
+| 5 | `migracion/5-copiar-fotos.sh` | Copia el bucket por la API de Storage |
+| 6 | `migracion/6-verificar.sh` | Compara huellas nube ↔ local |
+| 7 | (a mano) `.env` del sitio + `docker compose up -d` | Cambia el sitio a la base local |
+
+**Resultado:**
+
+- Ventana abierta a las **17:19:08**. Exportar: 6 s. Importar: 0 s. Fotos: 2/2 al segundo intento.
+- Huellas **idénticas** nube ↔ local: 3 usuarios, 3 identities, 8 ubicaciones, 16 equipos, 2 fotos, 6 políticas RLS, Realtime en `equipos` y `ubicaciones`.
+- Los usuarios conservan su contraseña: se copió `auth.users` con los hashes.
+- **Pendiente de anotar:** hora de fin de la ventana y el resultado de las pruebas del paso 8 de `migracion/README.md` (contraseñas, RLS, fotos, Realtime, `/diagnostico`, Studio no expuesto).
+- **Pendiente:** borrar `~/sitio-lab/migracion/salida/` (trae los hashes de contraseñas) cuando todo esté probado.
+
+**Problemas del ensayo (todos resueltos):**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| `supabase-db` unhealthy, variables `POSTGRES_*` sin definir | El `.env` de Supabase no tenía el contenido del ejemplo | `down -v`, borrar `volumes/db/data`, copiar el `.env.example` |
+| Secretos de Supabase de defecto | Se levantó sin cambiarlos | `generar-secretos.sh` sobre una base nueva |
+| nano: `xterm-kitty` | La VM no conoce esa terminal | `TERM=xterm-256color nano …` |
+| `/rest/v1/` con la llave anon da 403 | Supabase reciente no le da a `anon` la descripción de la API | No es error; las tablas sí responden |
+| `curl` a `api-lab` da `000` en la PC | Caché DNS de la red local | Esperar; en el celular con datos ya funcionaba |
+| `password authentication failed` contra la nube | Contraseña de la **base** equivocada en `NUBE_DB_URL` | Resetear la contraseña de la base (solo letras y números) |
+| Fotos: `400 Invalid Compact JWS` | `LOCAL_SECRET_KEY` mal copiada | Poner la `SERVICE_ROLE_KEY` exacta, sin comillas, y repetir el paso 5 |
+
+**Lecciones para Moonsystem:**
+
+- Correr `0-comprobar.sh` el día antes: los dos fallos con la ventana abierta eran de credenciales.
+- El tiempo real lo pondrá Storage (2.8 GB, 1136 archivos): medir la copia aparte antes del día.
+- Con la nube congelada, repetir un paso (como el 5) no tiene riesgo.
+- Al cambiar de base, las sesiones abiertas se pierden (otro `JWT_SECRET`), pero las contraseñas siguen sirviendo.
