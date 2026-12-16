@@ -28,7 +28,7 @@ export function CamposEquipo({
         Notas
         <textarea name="notas" rows={3} defaultValue={valores?.notas ?? ""} className="campo mt-1" />
       </label>
-      <label className="block text-sm">
+      <label id="foto" className="block scroll-mt-4 text-sm">
         Foto (JPG, PNG o WebP, máx. 5 MB)
         <input name="foto" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />
       </label>

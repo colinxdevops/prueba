@@ -83,6 +83,7 @@ async function ListaEquipos({ searchParams }: { searchParams: Busqueda }) {
               <th className="px-3 py-2">IP</th>
               <th className="px-3 py-2">Ubicación</th>
               <th className="px-3 py-2">Notas</th>
+              <th className="px-3 py-2"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
@@ -93,7 +94,13 @@ async function ListaEquipos({ searchParams }: { searchParams: Busqueda }) {
                     // eslint-disable-next-line @next/next/no-img-element -- URL firmada que caduca; no pasa por el optimizador
                     <img src={e.foto_url} alt="" className="h-10 w-10 rounded object-cover" />
                   ) : (
-                    <div className="h-10 w-10 rounded bg-zinc-100 dark:bg-zinc-800" />
+                    <Link
+                      href={`/equipos/${e.id}#foto`}
+                      title="Subir foto"
+                      className="flex h-10 w-10 items-center justify-center rounded border border-dashed border-zinc-300 text-[10px] text-zinc-500 hover:border-zinc-500 hover:text-zinc-800 dark:border-zinc-700 dark:hover:text-zinc-200"
+                    >
+                      + foto
+                    </Link>
                   )}
                 </td>
                 <td className="px-3 py-1.5">
@@ -102,11 +109,16 @@ async function ListaEquipos({ searchParams }: { searchParams: Busqueda }) {
                 <td className="px-3 py-1.5 font-mono text-xs">{e.ip ?? "—"}</td>
                 <td className="px-3 py-1.5">{e.ubicaciones?.nombre ?? "—"}</td>
                 <td className="max-w-xs truncate px-3 py-1.5 text-zinc-500">{e.notas ?? ""}</td>
+                <td className="px-3 py-1.5 text-right">
+                  <Link href={`/equipos/${e.id}`} className="rounded border border-zinc-300 px-2 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+                    Editar
+                  </Link>
+                </td>
               </tr>
             ))}
             {equipos.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-zinc-500">No hay equipos.</td>
+                <td colSpan={6} className="px-3 py-8 text-center text-zinc-500">No hay equipos.</td>
               </tr>
             )}
           </tbody>
