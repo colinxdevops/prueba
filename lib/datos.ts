@@ -1,4 +1,5 @@
 import "server-only";
+import { aUrlPublica } from "./supabase/config";
 import { crearClienteServidor } from "./supabase/server";
 
 export const BUCKET_FOTOS = "fotos-equipos";
@@ -85,7 +86,7 @@ async function conFotos(equipos: Equipo[]): Promise<EquipoConFoto[]> {
     const supabase = await crearClienteServidor();
     const { data } = await supabase.storage.from(BUCKET_FOTOS).createSignedUrls(rutas, 3600);
     for (const item of data ?? []) {
-      if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+      if (item.path && item.signedUrl) urls.set(item.path, aUrlPublica(item.signedUrl));
     }
   }
 

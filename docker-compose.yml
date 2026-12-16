@@ -1,0 +1,21 @@
+# Sitio del laboratorio en la VM 150.
+#
+#   cp .env.ejemplo .env      # y llenar los valores
+#   docker compose up -d --build
+#
+# Cambiar de base (nube → local): editar .env y
+#   docker compose up -d      # recrea el contenedor con el entorno nuevo, sin recompilar
+#
+# El puerto solo escucha en la IP de la VM: cloudflared (en la misma VM) lo
+# publica en internet. No hace falta abrir nada en el router.
+
+services:
+  sitio:
+    build: .
+    image: lab-equipos:latest
+    container_name: lab-equipos
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "192.168.150.50:3000:3000"

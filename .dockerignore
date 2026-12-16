@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.env*
+!.env.ejemplo
+*.md
+scripts
+supabase
+migracion
+deploy
+Dockerfile
+.dockerignore
+docker-compose.yml
+.mcp.json

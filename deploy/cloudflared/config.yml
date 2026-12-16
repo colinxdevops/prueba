@@ -1,0 +1,23 @@
+# /etc/cloudflared/config.yml en la VM 150 (solo si el túnel se administra con archivo).
+# Si el túnel se creó desde el panel de Zero Trust, estas reglas se ponen allá
+# (ver README.md) y este archivo no se usa.
+
+tunnel: <ID-DEL-TUNEL>
+credentials-file: /etc/cloudflared/<ID-DEL-TUNEL>.json
+
+ingress:
+  # El sitio
+  - hostname: lab.moonsystem.site
+    service: http://localhost:3000
+
+  # Solo las rutas de la API de Supabase que usa el navegador.
+  # Studio ("/"), pg-meta ("/pg/") y lo demás quedan fuera.
+  - hostname: api-lab.moonsystem.site
+    path: ^/(rest|auth|storage|realtime)/v1/
+    service: http://localhost:8000
+
+  - hostname: api-lab.moonsystem.site
+    service: http_status:404
+
+  # Obligatoria: cualquier otra cosa
+  - service: http_status:404

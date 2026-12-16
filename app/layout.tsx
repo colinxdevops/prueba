@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 async function Sesion() {
   const usuario = await obtenerUsuario();
   if (!usuario) return null;
-  const { url, key, host } = configSupabase();
+  const { urlPublica, key, host } = configSupabase();
 
   return (
     <>
@@ -47,7 +47,7 @@ async function Sesion() {
         <Link href="/diagnostico" className="hover:underline">Diagnóstico</Link>
       </nav>
       <div className="ml-auto flex items-center gap-4 text-sm">
-        <EnVivo url={url} llave={key} />
+        <EnVivo url={urlPublica} llave={key} />
         <span className="hidden font-mono text-xs text-zinc-500 sm:inline" title="Base de datos en uso">
           {host}
         </span>

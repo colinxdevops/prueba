@@ -1,6 +1,6 @@
 # Bitácora del servidor Proxmox
 
-Última actualización: 2026-12-15
+Última actualización: 2026-12-16
 
 > **Para quien retome esto (persona o chat nuevo):** aquí está todo el contexto. La sección 0 explica **qué queremos lograr y por qué**. Las secciones 1 a 7 explican **qué ya está hecho**. Antes de proponer algo, lee las reglas de la sección 0.6.
 
@@ -61,6 +61,13 @@ Cómo se conectan:
 Van a cambiar los discos por un **M.2 y un SSD de 1 TB**, y eso obliga a reinstalar Proxmox. Mientras tanto **no se migra nada de producción**: solo laboratorios desechables.
 
 **Primer laboratorio (siguiente paso): ensayo de migración nube → local**
+
+**Quién hace qué:**
+
+- **Eduardo** prepara el servidor: VM 150, Debian, Docker, Supabase self-hosted, cloudflared y acceso para su compañero.
+- **El compañero** hace la página y el proyecto de Supabase en la nube (Parte A).
+- **Avance (2026-12-16):** la VM 150 se está creando desde cero y el ISO de Debian 13.8.0 se está bajando a Proxmox. Falta todo lo demás (ver la sección 8).
+- **Parte A: hecha (2026-12-16).** El sitio y la base en la nube funcionan; la Parte B ya tiene scripts listos y espera a la VM 150. Detalle en la sección 9.
 
 La idea es practicar, con un sitio de prueba, **exactamente lo que después haremos con Moonsystem y SaaSventa**: pasar una base que vive en **Supabase en la nube** a **Supabase self-hosted** en el Proxmox, sin perder datos, usuarios ni archivos.
 
@@ -319,3 +326,114 @@ Proxmox se reinstala en el disco nuevo. Para que todo lo demás siga igual:
 - [ ] Revisar el reloj/NTP de la OLT.
 - [ ] Migración real (VM infra → fase 2): pospuesta hasta tener los discos definitivos.
 - [ ] Firewall `input` del CCR casi vacío (Winbox en 8252 expuesto a internet). Revisarlo antes de sumar servicios.
+
+---
+
+## 8. VM 150 de laboratorio: preparación
+
+### Checklist
+
+| # | Paso | Estado |
+|---|---|---|
+| 0 | Bajar el ISO de Debian 13.8.0 netinst a `local (pve)` | 🔄 en curso |
+| 1 | Crear la VM 150 desde cero, con los datos de la tabla de abajo | 🔄 en curso |
+| 2 | Instalar Debian 13: IP `192.168.150.50/24`, gw `.1`, DNS `45.174.108.252`, hostname `lab`, solo SSH + utilidades | ⬜ |
+| 3 | Quitar el ISO de la unidad CD/DVD (Hardware → CD/DVD → *Do not use any media*) | ⬜ |
+| 4 | Paquetes base: `sudo`, `qemu-guest-agent`, `curl`, `git`, `ca-certificates`, `postgresql-client` | ⬜ |
+| 5 | Docker (script oficial `get.docker.com`) y el usuario en el grupo `docker` | ⬜ |
+| 6 | Supabase self-hosted (`docker compose` oficial), con secretos propios. En su `.env`: `SUPABASE_PUBLIC_URL` y `API_EXTERNAL_URL` = `https://api-lab.moonsystem.site`, `DISABLE_SIGNUP=true` (ver sección 9) | ⬜ |
+| 7 | Studio accesible solo desde la LAN, en `http://192.168.150.50:8000` | ⬜ |
+| 8 | Túnel de Cloudflare (cloudflared como servicio) con **dos** subdominios: `lab` → `:3000` y `api-lab` → `:8000` **solo** rutas de la API. Reglas en `deploy/cloudflared/README.md` del repo | ⬜ |
+| 9 | Usuario y acceso SSH para el compañero (falta saber si trabaja desde la oficina o desde fuera) | ⬜ |
+| 10 | Clonar el repo del sitio, `cp .env.ejemplo .env` (valores de la **nube**) y `docker compose up -d --build` | ⬜ |
+| 11 | Probar `https://lab.moonsystem.site` desde datos del celular, y `/diagnostico` | ⬜ |
+| 12 | Migración: seguir `migracion/README.md` del repo | ⬜ |
+
+### ISO de Debian
+
+- **Archivo:** `debian-13.8.0-amd64-netinst.iso`, de unos 750 MB.
+- **URL:** `https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso`
+- **SHA-256:** `3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e`
+- **Desde el panel:** local (pve) → ISO Images → *Download from URL* → **Query URL** → Download. En *Advanced* se puede poner el hash.
+  - ⚠️ El error `url: value does not match the regex pattern` sale cuando la URL se pega con un **espacio o salto de línea invisible**. Se nota porque *File name* se queda en `debian`. Hay que borrar el campo y pegarla limpia.
+- **Alternativa por Shell del host:**
+  ```
+  cd /var/lib/vz/template/iso/
+  wget https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso
+  echo "3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e  debian-13.8.0-amd64-netinst.iso" | sha256sum -c
+  ```
+  Al final debe decir `OK`.
+
+### Datos de la VM 150 (Create VM, con *Advanced* marcado)
+
+| Pestaña | Valor |
+|---|---|
+| General | VM ID `150` · Name `lab` · ✔ Start at boot |
+| OS | ISO `debian-13.8.0-amd64-netinst.iso` · Linux `6.x - 2.6 Kernel` |
+| System | Machine `q35` · BIOS `SeaBIOS` · ✔ Qemu Agent |
+| Disks | `VirtIO Block` · **60 GB** · ✔ Discard |
+| CPU | **4** cores · Type `host` |
+| Memory | **6144 MB** (Supabase self-hosted levanta unos 12 contenedores; con 4 GB va justo) |
+| Network | `vmbr0` · `VirtIO (paravirtualized)` · sin firewall de Proxmox |
+
+### Instalación de Debian (modo texto)
+
+| Pantalla | Valor |
+|---|---|
+| Idioma / país / teclado | Español · México · Latinoamericano |
+| Red | El DHCP falla (no hay DHCP en `.150`): *Configurar la red manualmente* |
+| IP / gateway / DNS | `192.168.150.50/24` · `192.168.150.1` · `45.174.108.252` |
+| Hostname / dominio | `lab` · `moonsystem.lan` |
+| Root | Contraseña **vacía**, para que el usuario use `sudo` |
+| Usuario | `eduardo` |
+| Particionado | Guiado, todo el disco `/dev/vda`, una sola partición |
+| Programas | Solo *SSH server* y *utilidades estándar* (sin escritorio) |
+| GRUB | `/dev/vda` |
+
+### Después de instalar (dentro de la VM, `ssh eduardo@192.168.150.50`)
+
+```
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y qemu-guest-agent curl git ca-certificates postgresql-client
+sudo systemctl enable --now qemu-guest-agent
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker eduardo
+# salir y volver a entrar, luego:
+docker run --rm hello-world
+pg_dump --version
+```
+
+`pg_dump` es para la práctica de la migración: con él se exporta la base de la nube.
+
+⚠️ Estos comandos van **dentro de la VM** (el prompt dice `eduardo@lab`), no en el host de Proxmox (`root@pve`). En el host no existe `sudo`.
+
+---
+
+## 9. Laboratorio: sitio y migración (estado)
+
+Repositorio del sitio: el proyecto `prueba` (Next.js 16). Las contraseñas y llaves **no** están en el repo: van en `.env` (ver `.env.ejemplo`).
+
+### Parte A (hecha, 2026-12-16)
+
+- **Supabase en la nube:** un proyecto gratuito solo para el laboratorio, sin relación con Moonsystem ni SaaSventa.
+- **Estructura**, en `supabase/migrations/` del repo:
+  - `ubicaciones` → `equipos`, con RLS. Cada usuario **solo ve, edita y borra sus propios equipos**; las ubicaciones son compartidas.
+  - Bucket privado `fotos-equipos`: cada usuario solo lee y escribe en su carpeta `<uid>/`.
+  - Realtime en las dos tablas.
+  - `GRANT` explícitos a `authenticated` (lección: los proyectos nuevos de Supabase ya no los dan solos, y sin ellos sale "permission denied for table").
+- **Datos:** 3 usuarios, 8 ubicaciones y 5 equipos por usuario (15 en total). Las fotos se suben a mano desde el sitio.
+- **Sitio:** inicio de sesión, CRUD con foto, filtros, Realtime y una página `/diagnostico` (IP de salida, ¿llegó por Cloudflare?, base en uso). El encabezado muestra **a qué base apunta**: así se ve el cambio nube → local.
+
+### Decisiones que afectan a la VM 150
+
+- **El sitio lee la URL de Supabase al arrancar**, no al compilar. No se usan variables `NEXT_PUBLIC_*`: Next las incrusta en la compilación. Cambiar de base = editar `.env` y `docker compose up -d`.
+- **El navegador también habla con Supabase**, para Realtime y para las fotos (URLs firmadas). Desde fuera de la red, `192.168.150.50:8000` no sirve. Por eso:
+  - el sitio usa `SUPABASE_URL` (LAN) en el servidor y `SUPABASE_PUBLIC_URL` en el navegador;
+  - el túnel publica `api-lab.moonsystem.site` **solo** con `/rest/v1`, `/auth/v1`, `/storage/v1` y `/realtime/v1`. Studio (`/`) da 404 desde fuera.
+
+### Parte B (lista para correr; espera a la VM 150)
+
+- Receta y scripts en `migracion/` del repo. Pasos: preparar la estructura local con las mismas migraciones → congelar las escrituras en la nube → exportar los datos (`pg_dump --data-only`, incluye `auth.users` con los hashes de contraseñas) → importar → copiar las fotos por la API de Storage → comparar las huellas (conteos + md5) → cambiar el `.env` del sitio.
+- **Plan de regreso:** volver el `.env` a la nube y `./migracion/2-congelar-nube.sh --deshacer`.
+- **Huella de la nube (2026-12-16):** 3 usuarios, 3 identities, 8 ubicaciones, 15 equipos, 6 políticas RLS, Realtime en `equipos` y `ubicaciones`.
+- **Sin probar todavía:** la imagen Docker y los scripts no se han corrido (no hay VM ni Docker activo). Lo que falle se anota aquí.

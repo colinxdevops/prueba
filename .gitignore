@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.ejemplo
+!migracion/.env.migracion.ejemplo
 
 # vercel
 .vercel
@@ -39,3 +41,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Migración: credenciales y volcados (traen hashes de contraseñas)
+/migracion/salida/
